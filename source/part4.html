@@ -1,0 +1,394 @@
+/* ================= page interactions ================= */
+const editDialog = $('#editDialog');
+const confirmDialog = $('#confirmDialog');
+
+$('#addBtn').addEventListener('click', ()=>openEditor());
+
+$$('.tab').forEach(t=>{
+  t.addEventListener('click', ()=>{
+    ui.tab = t.dataset.tab;
+    ui.provinceFilter = null;
+    syncTabs();
+    renderTimeline();
+    renderWishlist();
+    renderFilterChip();
+    renderMap();
+  });
+});
+
+const searchInput = $('#searchInput');
+const searchClear = $('#searchClear');
+searchInput.addEventListener('input', ()=>{
+  ui.q = searchInput.value;
+  searchClear.hidden = !ui.q;
+  renderTimeline();
+  renderWishlist();
+});
+searchClear.addEventListener('click', ()=>{
+  ui.q = ''; searchInput.value = ''; searchClear.hidden = true;
+  renderTimeline(); renderWishlist(); searchInput.focus();
+});
+searchInput.addEventListener('keydown', e=>{
+  if(e.key==='Escape' && searchInput.value){
+    ui.q = ''; searchInput.value = ''; searchClear.hidden = true;
+    renderTimeline(); renderWishlist();
+  }
+});
+
+/* delegated actions from cards / empty states / chips */
+document.addEventListener('click', e=>{
+  const el = e.target.closest('[data-act]');
+  if(!el) return;
+  const act = el.dataset.act;
+  if(act==='clearprovince'){
+    ui.provinceFilter = null;
+    renderFilterChip(); renderTimeline(); renderMap();
+    return;
+  }
+  if(act==='add'){ openEditor(); return; }
+  if(act==='add-wish'){ openEditor(null,{status:'wish'}); return; }
+  if(act==='sample'){ loadSample(); return; }
+  if(act==='clearfilters'){
+    ui.q=''; ui.provinceFilter=null; searchInput.value=''; searchClear.hidden=true;
+    renderAll();
+    return;
+  }
+  if(act==='edit'||act==='del'||act==='visit'){
+    const card = el.closest('.card[data-id]');
+    if(!card) return;
+    const id = card.dataset.id;
+    if(act==='edit') openEditor(id);
+    else if(act==='del') askDelete(id);
+    else markVisited(id);
+  }
+});
+
+/* map interactions */
+$('#mapSvg').addEventListener('click', e=>{
+  const p = e.target.closest('[data-p]');
+  if(!p) return;
+  const prov = p.dataset.p;
+  const isVisited = visitedItems().some(i=>i.province===prov);
+  if(isVisited){
+    ui.provinceFilter = ui.provinceFilter===prov ? null : prov;
+    renderFilterChip(); renderTimeline(); renderMap();
+  }else{
+    openEditor(null,{province:prov});
+  }
+});
+$('#mapSvg').addEventListener('keydown', e=>{
+  if(e.key==='Enter' || e.key===' '){
+    const p = e.target.closest('[data-p]');
+    if(p){ e.preventDefault(); p.dispatchEvent(new MouseEvent('click',{bubbles:true})); }
+  }
+});
+
+/* ================= toast ================= */
+let toastTimer;
+function toast(msg){
+  $('#toastMsg').textContent = msg;
+  const t = $('#toast');
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=>t.classList.remove('show'), 2600);
+}
+
+/* ================= modal: editor ================= */
+let editingId = null;
+let modalStatus = 'visited';
+let modalRating = 3;
+
+function setProvinceOptions(){
+  let html = '<option value="">请选择省份 / 地区</option>';
+  for(const r of REGIONS){
+    html += '<optgroup label="'+r.name+'">';
+    for(const p of Object.keys(r.provinces)){ html += '<option value="'+p+'">'+p+'</option>'; }
+    html += '</optgroup>';
+  }
+  html += '<optgroup label="其他"><option value="海外">海外</option></optgroup>';
+  $('#fProvince').innerHTML = html;
+}
+
+(function buildRating(){
+  let html = '';
+  for(let i=1;i<=5;i++){
+    html += '<button type="button" class="rbtn" data-v="'+i+'" aria-label="难忘指数 '+i+' 分">'+fpSvg()+'</button>';
+  }
+  html += '<span class="rating-hint" id="ratingHint">点亮几枚脚印</span>';
+  $('#ratingRow').innerHTML = html;
+})();
+
+function setRating(n){
+  modalRating = Math.max(0, Math.min(5, n));
+  $$('#ratingRow .rbtn').forEach((b,idx)=>b.classList.toggle('lit', idx < modalRating));
+}
+$('#ratingRow').addEventListener('click', e=>{
+  const b = e.target.closest('.rbtn');
+  if(b) setRating(Number(b.dataset.v));
+});
+$('#ratingRow').addEventListener('mouseover', e=>{
+  const b = e.target.closest('.rbtn');
+  if(b) $('#ratingRow').dataset.hover = b.dataset.v;
+});
+$('#ratingRow').addEventListener('mouseleave', ()=>{ $('#ratingRow').dataset.hover = ''; });
+
+const cityInput = $('#fCity');
+const cityMenu = $('#cityMenu');
+let menuActive = -1;
+let menuEscape = false;
+
+function hideCityMenu(){ cityMenu.hidden = true; menuActive = -1; }
+
+function renderCityMenu(q){
+  const query = q.trim().toLowerCase();
+  let label = '热门城市', list;
+  if(!query){
+    list = POPULAR.map(n=>CITY_INDEX.find(c=>c.city===n)).filter(Boolean);
+  }else{
+    const scored = [];
+    CITY_INDEX.forEach(c=>{
+      const city = c.city.toLowerCase();
+      let s = -1;
+      if(city===query) s=0;
+      else if(city.startsWith(query)) s=1;
+      else if(city.includes(query)) s=2;
+      else if(c.province.includes(query)) s=3;
+      if(s>=0) scored.push({c,s});
+    });
+    scored.sort((a,b)=>a.s-b.s || a.c.city.length-b.c.city.length);
+    list = scored.slice(0,9).map(x=>x.c);
+    label = '匹配城市';
+  }
+  if(!list.length){
+    cityMenu.innerHTML = '<div class="menu-empty">没有找到，可直接输入城市名并选择省份</div>';
+    cityMenu.hidden = false; menuActive = -1;
+    return;
+  }
+  let html = '<div class="menu-label">'+label+'</div>';
+  list.forEach(c=>{
+    html += '<button type="button" class="opt" data-city="'+esc(c.city)+'" data-prov="'+esc(c.province)+'"><span>'+esc(c.city)+'</span><span class="where">'+esc(c.province)+' · '+esc(c.region)+'</span></button>';
+  });
+  cityMenu.innerHTML = html;
+  cityMenu.hidden = false;
+  menuActive = -1;
+}
+
+function pickCity(city, prov){
+  cityInput.value = city;
+  $('#fProvince').value = prov;
+  hideCityMenu();
+  $('#fDate').focus();
+}
+
+cityInput.addEventListener('focus', ()=>{ if(cityInput.value.trim()) renderCityMenu(cityInput.value); });
+cityInput.addEventListener('input', ()=>renderCityMenu(cityInput.value));
+cityInput.addEventListener('blur', ()=>setTimeout(hideCityMenu, 140));
+cityMenu.addEventListener('mousedown', e=>e.preventDefault());
+cityMenu.addEventListener('click', e=>{
+  const opt = e.target.closest('.opt');
+  if(opt) pickCity(opt.dataset.city, opt.dataset.prov);
+});
+cityInput.addEventListener('keydown', e=>{
+  if(cityMenu.hidden){ menuEscape = false; return; }
+  const opts = $$('#cityMenu .opt');
+  if(e.key==='ArrowDown' || e.key==='ArrowUp'){
+    if(!opts.length) return;
+    e.preventDefault();
+    menuActive = e.key==='ArrowDown' ? (menuActive+1)%opts.length : (menuActive-1+opts.length)%opts.length;
+    opts.forEach((o,i)=>o.classList.toggle('active', i===menuActive));
+    opts[menuActive].scrollIntoView({block:'nearest'});
+  }else if(e.key==='Enter'){
+    e.preventDefault();
+    if(menuActive>=0 && opts[menuActive]) pickCity(opts[menuActive].dataset.city, opts[menuActive].dataset.prov);
+    else if(opts.length===1) pickCity(opts[0].dataset.city, opts[0].dataset.prov);
+  }else if(e.key==='Escape'){
+    e.preventDefault();
+    e.stopPropagation();
+    menuEscape = true;
+    setTimeout(()=>{ menuEscape = false; }, 350);
+    hideCityMenu();
+  }
+});
+
+function updateModalUI(){
+  $$('#fStatus button').forEach(b=>b.classList.toggle('active', b.dataset.status===modalStatus));
+  const isVisited = modalStatus==='visited';
+  $('#dateLabel').innerHTML = isVisited ? '到访时间 <i class="req">*</i>' : '计划时间';
+  $('#ratingField').hidden = !isVisited;
+  $('#dlgTitle').textContent = editingId ? '修改这枚脚印' : (isVisited ? '记一枚新脚印' : '想去的地方');
+  $('#dlgSave').textContent = isVisited ? '保存脚印' : '放进清单';
+  $('#fNote').placeholder = isVisited ? '那天发生了什么？' : '为什么想去这里？';
+}
+
+$('#fStatus').addEventListener('click', e=>{
+  const b = e.target.closest('button[data-status]');
+  if(!b) return;
+  modalStatus = b.dataset.status;
+  if(modalStatus==='visited'){
+    if(!$('#fDate').value) $('#fDate').value = nowMonth();
+    if(modalRating===0) setRating(3);
+  }
+  updateModalUI();
+});
+
+function openEditor(id, opts){
+  opts = opts || {};
+  const it = id ? items.find(x=>x.id===id) : null;
+  editingId = it ? it.id : null;
+  modalStatus = it ? it.status : (opts.status || (ui.tab==='wish' ? 'wish' : 'visited'));
+  let city = '', province = '', date = '', note = '';
+  let rating = modalStatus==='visited' ? 3 : 0;
+  if(it){
+    city = it.city; province = it.province; date = it.date || ''; note = it.note || ''; rating = it.rating || 0;
+  }else{
+    province = opts.province || '';
+    date = modalStatus==='visited' ? nowMonth() : '';
+  }
+  cityInput.value = city;
+  $('#fProvince').value = province;
+  $('#fDate').value = date;
+  $('#fNote').value = note;
+  setRating(rating);
+  $('#formError').hidden = true;
+  $('#formError').textContent = '';
+  $('#dlgDelete').hidden = !it;
+  updateModalUI();
+  hideCityMenu();
+  editDialog.showModal();
+  syncBodyLock();
+  setTimeout(()=>{ cityInput.focus(); cityInput.select(); }, 40);
+}
+
+function closeEditor(){ if(editDialog.open) editDialog.close(); }
+
+$('#dlgClose').addEventListener('click', closeEditor);
+$('#dlgCancel').addEventListener('click', closeEditor);
+
+function saveItem(){
+  const city = cityInput.value.trim();
+  const province = $('#fProvince').value;
+  const date = $('#fDate').value.trim();
+  const note = $('#fNote').value.trim();
+  const errEl = $('#formError');
+  const fail = msg=>{ errEl.textContent = msg; errEl.hidden = false; };
+  errEl.hidden = true;
+  if(!city) return fail('先写下城市名字吧');
+  if(!province) return fail('选一下它所在的省份或地区');
+  if(date && !/^\d{4}-\d{2}$/.test(date)) return fail('时间格式参考 2023-08');
+  if(modalStatus==='visited' && !date) return fail('选一下到访时间（年月）');
+
+  const norm = s=>s.trim().toLowerCase();
+  const dupV = items.find(x=>x.status==='visited' && x.id!==editingId && norm(x.city)===norm(city) && x.province===province);
+  const dupW = items.find(x=>x.status==='wish' && x.id!==editingId && norm(x.city)===norm(city) && x.province===province);
+  if(modalStatus==='visited' && dupV) return fail('「'+city+'」已经在你的足迹里了');
+  if(modalStatus==='wish'){
+    if(dupW) return fail('「'+city+'」已经在想去清单里了');
+    if(dupV) return fail('「'+city+'」已经去过啦，直接在足迹里编辑它吧');
+  }
+
+  let movedFromWish = false;
+  if(modalStatus==='visited' && dupW){
+    items = items.filter(x=>x.id!==dupW.id);
+    movedFromWish = true;
+  }
+
+  if(editingId){
+    const idx = items.findIndex(x=>x.id===editingId);
+    if(idx>=0){
+      items[idx] = Object.assign({}, items[idx], {
+        city, province, status:modalStatus, date:date||'', note,
+        rating: modalStatus==='visited' ? modalRating : 0,
+        updatedAt: Date.now()
+      });
+    }
+    toast(movedFromWish ? '已从想去清单移入足迹 · '+city : '已更新 · '+city);
+  }else{
+    items.push({
+      id:uid(), city, province, status:modalStatus, date:date||'', note,
+      rating: modalStatus==='visited' ? modalRating : 0, createdAt: Date.now()
+    });
+    toast(movedFromWish ? '已从想去清单移入足迹 · '+city : (modalStatus==='visited' ? '脚印已记录 · '+city : '心愿已收下 · '+city));
+  }
+  persist();
+  renderAll();
+  closeEditor();
+}
+$('#dlgSave').addEventListener('click', saveItem);
+
+/* delete confirm */
+let pendingDeleteId = null;
+function askDelete(id){
+  const it = items.find(x=>x.id===id);
+  if(!it) return;
+  pendingDeleteId = id;
+  $('#confirmText').textContent = '「'+it.city+'」的这枚记录将被移除，删掉就找不回来了。';
+  if(!confirmDialog.open) confirmDialog.showModal();
+  syncBodyLock();
+}
+$('#confirmCancel').addEventListener('click', ()=>confirmDialog.close());
+$('#confirmYes').addEventListener('click', ()=>{
+  const it = items.find(x=>x.id===pendingDeleteId);
+  if(it){
+    items = items.filter(x=>x.id!==pendingDeleteId);
+    persist();
+    renderAll();
+    toast('已删除 · '+it.city);
+  }
+  pendingDeleteId = null;
+  confirmDialog.close();
+});
+$('#dlgDelete').addEventListener('click', ()=>{
+  if(!editingId) return;
+  const id = editingId;
+  closeEditor();
+  askDelete(id);
+});
+
+/* mark wish as visited */
+function markVisited(id){
+  const it = items.find(x=>x.id===id);
+  if(!it) return;
+  it.status = 'visited';
+  it.date = nowMonth();
+  if(!it.rating) it.rating = 4;
+  persist();
+  renderAll();
+  toast('已收入足迹 · '+it.city);
+}
+
+/* sample journey */
+function loadSample(){
+  if(items.length){ toast('已有记录，示例未载入'); return; }
+  items = SAMPLE.map((s,i)=>Object.assign({id:uid(), createdAt:Date.now()+i}, s));
+  persist();
+  renderAll();
+  toast('示例旅程已载入 · 可随意修改');
+}
+
+/* dialog housekeeping */
+function syncBodyLock(){
+  document.body.classList.toggle('has-dialog', editDialog.open || confirmDialog.open);
+}
+[editDialog, confirmDialog].forEach(d=>{
+  d.addEventListener('click', e=>{ if(e.target===d) d.close(); });
+  d.addEventListener('close', syncBodyLock);
+});
+editDialog.addEventListener('keydown', e=>{
+  if(e.key==='Escape' && cityMenu.hidden) menuEscape = false;
+});
+editDialog.addEventListener('cancel', e=>{
+  if(menuEscape){ e.preventDefault(); menuEscape = false; return; }
+  if(!cityMenu.hidden){ e.preventDefault(); hideCityMenu(); }
+});
+editDialog.addEventListener('close', ()=>{ editingId = null; });
+
+/* initial */
+setProvinceOptions();
+setRating(3);
+updateModalUI();
+renderAll();
+
+})();
+</script>
+</body>
+</html>

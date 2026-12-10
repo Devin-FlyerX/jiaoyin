@@ -1,0 +1,11 @@
+{
+  "name": "jiaoyin-app",
+  "version": "1.0.0",
+  "private": true,
+  "description": "脚印APP · jiaoyin.app — 记录去过的城市，手绘足迹地图",
+  "scripts": {
+    "build": "node source/build.js",
+    "dev": "node server.js",
+    "preview": "node server.js"
+  }
+}

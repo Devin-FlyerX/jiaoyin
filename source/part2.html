@@ -1,0 +1,379 @@
+<style>
+/* ---------- sections / timeline ---------- */
+.section-head{display:flex;align-items:baseline;gap:12px;margin-bottom:18px;flex-wrap:wrap}
+.section-head h2{font-size:27px;margin:0;letter-spacing:.05em;color:var(--green-900);position:relative;display:inline-block;padding-bottom:7px}
+.section-head h2::after{content:"";position:absolute;left:1px;right:6%;bottom:0;height:5px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='6' viewBox='0 0 120 6'%3E%3Cpath d='M2 4c12-3 24 2 36-1s26 2 38-1 26 1 42-1' fill='none' stroke='%23C05633' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E") repeat-x;background-size:120px 6px;opacity:.55}
+.section-head .sub{font-size:12.5px;color:var(--muted)}
+.chip{margin-left:auto;display:inline-flex;align-items:center;gap:8px;background:var(--terra-soft);border:1.5px dashed rgba(192,86,51,.4);color:var(--terra-deep);font-family:var(--hand);font-size:15px;border-radius:9px 13px 10px 14px / 13px 10px 14px 9px;padding:4px 7px 4px 13px;transform:rotate(-.6deg)}
+.chip button{appearance:none;border:0;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;background:rgba(192,86,51,.16);color:var(--terra-deep);cursor:pointer;font-size:13px;line-height:1;padding:0}
+.chip button:hover{background:var(--terra);color:#FFF9EC}
+.year-group{display:grid;grid-template-columns:98px minmax(0,1fr);column-gap:24px;align-items:start;margin-top:0;padding:26px 0 8px;border-top:1.5px dashed #DCCDAF}
+.year-group:first-of-type{border-top:0;padding-top:6px}
+.year-head{display:block;margin:0;padding-top:3px}
+.year-head::before{content:"";display:block;width:20px;height:3px;border-radius:60% 40% 55% 45%;background:var(--terra);margin-bottom:11px;opacity:.75;transform:rotate(-2deg)}
+.year-head .year{font-family:var(--hand);font-size:35px;line-height:1.1;color:var(--green-900);letter-spacing:.03em;display:block}
+.year-head .year-count{display:block;font-size:11px;color:var(--muted);letter-spacing:.12em;margin-top:7px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px}
+.card{position:relative;display:flex;gap:14px;padding:18px 16px 16px 18px;background:var(--card);border:1.5px solid #E2D5BB;border-radius:16px 20px 15px 21px / 20px 15px 21px 16px;box-shadow:2px 3px 0 rgba(51,47,38,.05),0 10px 22px -20px rgba(51,47,38,.35);transform:rotate(-.35deg);transition:transform .22s ease,box-shadow .22s ease,border-color .22s ease}
+.cards .card:nth-child(even){transform:rotate(.4deg)}
+.card:hover{transform:rotate(0) translateY(-3px);box-shadow:3px 5px 0 rgba(51,47,38,.06),0 20px 34px -22px rgba(51,47,38,.4);border-color:#CBB995}
+.stamp{flex:none;width:56px;height:56px;border-radius:48% 52% 50% 50%;border:1.5px dashed rgba(192,86,51,.6);display:grid;place-content:center;text-align:center;transform:rotate(-7deg);color:var(--terra-deep);position:relative;background:radial-gradient(circle at 32% 22%, rgba(255,253,244,.95), rgba(255,253,244,0) 62%);transition:transform .25s ease}
+.stamp::after{content:"";position:absolute;inset:3px;border-radius:50% 48% 52% 50%;border:1px solid rgba(192,86,51,.16)}
+.card:hover .stamp{transform:rotate(0deg) scale(1.04)}
+.stamp .m{font-family:var(--hand);font-size:21px;font-weight:400;line-height:1.05}
+.stamp .y{font-size:8.5px;letter-spacing:.14em;opacity:.72;line-height:1.3}
+.stamp .wish-t{font-family:var(--hand);font-size:21px;font-weight:400;line-height:1.1;letter-spacing:.08em}
+.stamp.wish{border-color:rgba(76,114,86,.6);color:var(--green-700)}
+.stamp.wish::after{border-color:rgba(76,114,86,.18)}
+.card .body{flex:1;min-width:0}
+.title-row{display:flex;align-items:center;gap:10px;padding-right:58px}
+.card.wish-card .title-row{padding-right:92px}
+.card h3{font-family:var(--hand);font-weight:400;font-size:20.5px;margin:0;line-height:1.3;letter-spacing:.03em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rate{display:inline-flex;gap:1.5px;margin-left:auto;flex:none;align-items:center;padding-top:2px}
+.rate .fp{width:11.5px;height:11.5px;color:#E6DCC6}
+.rate .fp.lit{color:var(--terra)}
+.meta{font-size:12px;color:var(--muted);letter-spacing:.05em;margin-top:2px}
+.note{font-size:13px;color:#57503F;margin:8px 0 0;line-height:1.65;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.ops{position:absolute;top:10px;right:10px;display:flex;gap:2px;opacity:0;transition:opacity .18s ease}
+.card:hover .ops,.card:focus-within .ops{opacity:1}
+@media (hover:none){.ops{opacity:1}}
+.op{appearance:none;border:0;background:transparent;width:29px;height:29px;border-radius:7px 9px 8px 10px;display:grid;place-items:center;color:#A79A81;cursor:pointer;transition:.15s ease;padding:0}
+.op svg{width:14.5px;height:14.5px}
+.op:hover{background:rgba(51,47,38,.08);color:var(--ink)}
+.op.danger:hover{background:rgba(192,86,51,.13);color:var(--terra-deep)}
+.op.go{color:var(--green-700)}
+.op.go:hover{background:rgba(76,114,86,.13);color:var(--green-700)}
+.fp{fill:currentColor}
+
+/* ---------- empty ---------- */
+.empty{padding:52px 20px 46px;text-align:center;border:1.5px dashed #D5C5A4;border-radius:22px 17px 23px 19px / 17px 23px 19px 22px;background:rgba(255,253,246,.6)}
+.empty-art{width:92px;height:92px;margin:0 auto 6px;opacity:.95}
+.empty h3{font-size:23px;margin:8px 0 6px;color:var(--green-900)}
+.empty p{margin:0;color:var(--muted);font-size:13.5px}
+.empty-actions{display:flex;gap:10px;justify-content:center;margin-top:20px;flex-wrap:wrap}
+.empty.small{padding:38px 20px}
+.empty.small h3{font-size:19px}
+
+/* ---------- footer ---------- */
+.site-foot{margin-top:74px;border-top:1.5px dashed #DCCDAF;padding:26px 0 40px;display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted);letter-spacing:.03em}
+.site-foot b{font-family:var(--hand);font-size:15px;color:var(--ink-2);font-weight:400;letter-spacing:.08em}
+
+/* ---------- dialog ---------- */
+dialog{border:0;padding:0;background:transparent;width:min(560px,calc(100vw - 28px));max-height:calc(100dvh - 28px);color:var(--ink)}
+dialog::backdrop{background:rgba(40,44,34,.48);backdrop-filter:blur(4px)}
+.sheet{background:var(--card);border-radius:22px 18px 24px 20px / 18px 24px 20px 22px;overflow:hidden;border:1.5px solid #D8C8A7;outline:1px dashed rgba(76,114,86,.22);outline-offset:-9px;box-shadow:4px 6px 0 rgba(30,28,20,.14),0 50px 90px -30px rgba(0,0,0,.42);animation:pop .28s cubic-bezier(.2,.9,.3,1.15)}
+@keyframes pop{from{transform:translateY(14px) scale(.97);opacity:.6}to{transform:none;opacity:1}}
+.sheet-head{display:flex;justify-content:space-between;align-items:flex-start;padding:22px 24px 0;gap:12px}
+.sheet-eyebrow{font-size:9.5px;letter-spacing:.3em;color:var(--terra-deep);text-transform:uppercase;margin-bottom:4px}
+.sheet-head h3{margin:0;font-size:24px;letter-spacing:.05em;color:var(--green-900)}
+.x-btn{appearance:none;border:1.5px dashed #D3C2A0;width:32px;height:32px;border-radius:9px 12px 10px 13px / 12px 10px 13px 9px;background:var(--paper-2);color:var(--ink-2);display:grid;place-items:center;cursor:pointer;transition:.18s;flex:none}
+.x-btn:hover{background:rgba(192,86,51,.13);color:var(--terra-deep);transform:rotate(90deg)}
+.x-btn svg{width:14px;height:14px}
+.sheet-body{padding:18px 24px 4px;display:grid;gap:14px;max-height:min(66vh,600px);overflow:auto}
+.seg{display:grid;grid-template-columns:1fr 1fr;background:var(--paper-2);border:1.5px dashed #DCCCA9;border-radius:11px 15px 12px 16px / 15px 12px 16px 11px;padding:3px;gap:3px}
+.seg button{appearance:none;border:0;background:transparent;border-radius:8px 11px 9px 12px / 11px 9px 12px 8px;padding:8px 0;font-family:var(--hand);font-size:15.5px;font-weight:400;letter-spacing:.06em;color:var(--ink-2);cursor:pointer;display:flex;align-items:center;justify-content:center;gap:7px;transition:.18s ease}
+.seg button .dot{width:7px;height:7px;border-radius:50%;background:currentColor;opacity:.5}
+.seg button.active{background:var(--terra);color:#FFF9EC;box-shadow:2px 2px 0 rgba(51,47,38,.12)}
+.seg button.active .dot{background:var(--ochre-soft);opacity:1}
+.field{display:grid;gap:6px}
+.field > label{font-size:12px;font-weight:600;color:var(--ink-2);letter-spacing:.04em;display:flex;align-items:center;gap:3px}
+.field .req{color:var(--terra);font-style:normal;font-weight:700}
+.input,select,textarea{width:100%;border:1.5px solid #DDCEB1;background:#FFFCF3;border-radius:9px 13px 10px 14px / 13px 10px 14px 9px;padding:10px 13px;font-size:14px;color:var(--ink);font-family:inherit;outline:none;line-height:1.5;transition:border-color .18s,box-shadow .18s}
+.input:focus,select:focus,textarea:focus{border-color:#C05633;box-shadow:0 0 0 3px rgba(216,163,67,.22)}
+.input:focus-visible,select:focus-visible,textarea:focus-visible{outline:none}
+textarea{resize:vertical;min-height:84px}
+select{appearance:none;-webkit-appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5 6 6.5 11 1.5' fill='none' stroke='%23615A4A' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 13px center;padding-right:36px;cursor:pointer}
+.combo{position:relative}
+.menu{position:absolute;top:calc(100% + 6px);left:0;right:0;z-index:40;background:#FFFCF3;border:1.5px solid #D8C8A7;border-radius:9px 13px 10px 14px / 13px 10px 14px 9px;box-shadow:3px 4px 0 rgba(51,47,38,.06),0 20px 40px -16px rgba(51,47,38,.3);padding:5px;max-height:248px;overflow:auto}
+.menu-label{font-family:var(--hand);font-size:12px;letter-spacing:.14em;color:var(--muted);padding:7px 10px 4px}
+.menu-empty{padding:12px 10px;font-size:13px;color:var(--muted)}
+.opt{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;border:0;background:none;padding:9px 10px;border-radius:7px 9px 8px 10px;font-size:14px;color:var(--ink);cursor:pointer;text-align:left;font-family:inherit}
+.opt .where{font-size:11.5px;color:var(--muted);flex:none}
+.opt:hover,.opt.active{background:#F7EDDA}
+.opt.active{box-shadow:inset 0 0 0 1px rgba(51,47,38,.1)}
+.rating{display:flex;align-items:center;gap:2px;padding:2px 0}
+.rbtn{appearance:none;border:0;background:none;padding:2px;cursor:pointer;color:#E4D9C2;line-height:0;transition:transform .14s ease,color .14s ease;border-radius:6px}
+.rbtn .fp{width:23px;height:23px;fill:currentColor}
+.rbtn:hover{transform:translateY(-2px)}
+.rbtn.lit{color:var(--terra)}
+.rating[data-hover="1"] .rbtn:nth-child(-n+1),
+.rating[data-hover="2"] .rbtn:nth-child(-n+2),
+.rating[data-hover="3"] .rbtn:nth-child(-n+3),
+.rating[data-hover="4"] .rbtn:nth-child(-n+4),
+.rating[data-hover="5"] .rbtn:nth-child(-n+5){color:#D4763F}
+.rating-hint{font-size:11.5px;color:var(--muted);margin-left:8px;letter-spacing:.03em}
+.form-error{margin:0;color:#A8442A;font-size:13px;background:rgba(192,86,51,.09);border:1.5px dashed rgba(192,86,51,.35);border-radius:8px 11px 9px 12px;padding:8px 12px}
+.sheet-foot{display:flex;align-items:center;gap:10px;padding:16px 24px 20px}
+.spacer{flex:1}
+.del-link{appearance:none;border:0;background:none;color:#A0553C;font-family:var(--hand);font-size:14px;cursor:pointer;padding:6px 2px;letter-spacing:.03em;border-radius:6px}
+.del-link:hover{color:#823A22;text-decoration:underline;text-decoration-style:wavy;text-underline-offset:4px}
+.sheet.confirm{padding:26px 26px 6px;width:min(380px,calc(100vw - 28px))}
+.sheet.confirm h3{margin:0 0 8px;font-size:23px;color:var(--green-900)}
+.sheet.confirm p{margin:0;color:var(--ink-2);font-size:13.5px;line-height:1.7}
+.sheet.confirm .sheet-foot{padding:18px 0 20px}
+
+/* ---------- toast ---------- */
+.toast{position:fixed;left:50%;bottom:30px;transform:translateX(-50%) translateY(16px);z-index:120;background:var(--green-900);color:#FBF4E2;padding:10px 20px;border-radius:11px 15px 12px 16px / 15px 12px 16px 11px;border:1px solid rgba(255,255,255,.12);font-family:var(--hand);font-size:15.5px;letter-spacing:.04em;display:flex;align-items:center;gap:9px;box-shadow:3px 4px 0 rgba(30,28,20,.18),0 18px 36px -14px rgba(30,28,20,.5);opacity:0;pointer-events:none;transition:opacity .3s ease,transform .3s ease;max-width:calc(100vw - 40px);white-space:nowrap}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.toast svg{width:15px;height:15px;color:var(--ochre);flex:none}
+
+/* ---------- hand-drawn svg filters ---------- */
+.svg-defs{position:absolute;width:0;height:0;overflow:hidden}
+
+/* ---------- responsive ---------- */
+@media (max-width:960px){
+  .hero{grid-template-columns:1fr;padding:36px 30px 32px}
+  .hero-art{display:none}
+}
+@media (max-width:720px){
+  .container{padding:0 16px}
+  .topbar{padding:18px 0 4px}
+  .logo{width:39px;height:39px;border-radius:9px 12px 8px 13px}
+  .brand-text b{font-size:21px}
+  .brand-text span{font-size:8.5px;letter-spacing:.24em}
+  .btn-primary{padding:8px 15px;font-size:15px}
+  .tape-hero{width:110px;height:21px;top:-10px}
+  .tape-map{width:70px;height:18px;left:26px}
+  .hero{margin-top:20px;padding:26px 22px 24px;border-radius:19px 15px 21px 16px / 15px 21px 16px 19px;outline-offset:-8px}
+  .hero h1{font-size:31px;line-height:1.32}
+  .stats{grid-template-columns:repeat(2,1fr);gap:18px 0;padding-top:20px;margin-top:22px}
+  .stat{padding-right:0}
+  .stat + .stat{border-left:0;padding-left:0}
+  .stat:nth-child(even){padding-left:18px;border-left:1px dashed rgba(46,73,57,.2)}
+  .stat b{font-size:34px}
+  .progress{max-width:none}
+  .toolbar{margin:24px 0 16px}
+  .search{order:3;width:100%;flex-basis:100%}
+  .map-card{padding:20px 14px 14px;border-radius:19px 15px 21px 16px / 15px 21px 16px 19px;margin-bottom:30px;outline-offset:-8px}
+  .map-head h2{font-size:22px}
+  .map-foot{gap:10px}
+  .map-tip{display:none}
+  .section-head h2{font-size:23px}
+  .year-group{display:block;padding:18px 0 6px}
+  .year-head{display:flex;align-items:baseline;gap:12px;margin-bottom:13px;padding:0}
+  .year-head::before{display:none}
+  .year-head .year{font-size:29px}
+  .year-head .year-count{margin:0;font-size:12px;letter-spacing:.06em}
+  .year-head::after{content:"";flex:1;border-bottom:1.5px dashed #DCCDAF;transform:translateY(-6px)}
+  .cards{grid-template-columns:1fr}
+  .card,.cards .card:nth-child(even){transform:none}
+  .chip{margin-left:0}
+  .sheet-foot{flex-wrap:wrap}
+  .del-link{margin-right:auto}
+  dialog{width:calc(100vw - 20px)}
+  .sheet{max-height:calc(100dvh - 20px);display:flex;flex-direction:column}
+  .sheet-body{max-height:none;overflow:auto;flex:1}
+  .site-foot{margin-top:54px;padding:22px 0 30px;flex-direction:column;gap:6px}
+  .prov-label{display:none}
+  .toast{bottom:22px;padding:9px 16px;font-size:15px}
+}
+@media (max-width:380px){
+  .hero h1{font-size:27px}
+  .hero-sub{font-size:13.5px}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.001s!important;animation-iteration-count:1!important;transition-duration:.001s!important}
+}
+</style>
+</head>
+<body>
+
+<svg class="svg-defs" width="0" height="0" aria-hidden="true" focusable="false">
+  <defs>
+    <filter id="sketch" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.011 0.018" numOctaves="2" seed="8" result="noise"/>
+      <feDisplacementMap in="SourceGraphic" in2="noise" scale="3.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="sketch-soft" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02 0.032" numOctaves="2" seed="4" result="noise"/>
+      <feDisplacementMap in="SourceGraphic" in2="noise" scale="1.9" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+  </defs>
+</svg>
+
+<header class="topbar container">
+  <a class="brand" href="#" aria-label="脚印 jiaoyin.app">
+    <span class="logo">
+      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><g transform="rotate(-8 12 12)"><ellipse cx="14" cy="15.6" rx="4" ry="5.4" transform="rotate(-12 14 15.6)"/><ellipse cx="12.3" cy="6.1" rx="2.05" ry="2.4"/><ellipse cx="9.2" cy="6.9" rx="1.4" ry="1.72" transform="rotate(-16 9.2 6.9)"/><ellipse cx="7" cy="8.6" rx="1.14" ry="1.46" transform="rotate(-26 7 8.6)"/><ellipse cx="5.7" cy="10.8" rx="0.94" ry="1.26" transform="rotate(-38 5.7 10.8)"/></g></svg>
+    </span>
+    <span class="brand-text">
+      <b>脚印</b>
+      <span>JIAOYIN.APP</span>
+    </span>
+  </a>
+  <button class="btn-primary" id="addBtn" type="button">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+    记一笔
+  </button>
+</header>
+
+<main class="container">
+  <section class="hero">
+    <span class="tape tape-hero" aria-hidden="true"></span>
+    <div class="hero-copy">
+      <div class="eyebrow">城市足迹手账</div>
+      <h1>用脚步，<span class="mark">丈量世界</span>。</h1>
+      <p class="hero-sub" id="heroSub">记录你去过的每一座城市，让每一次出发都有迹可循。</p>
+      <div class="stats">
+        <div class="stat"><b id="statCities">0</b><span>座城市</span></div>
+        <div class="stat"><b id="statProvinces">0</b><span>个省份</span></div>
+        <div class="stat"><b id="statYears">0</b><span>旅行年份</span></div>
+        <div class="stat"><b id="statWish">0</b><span>想去的地方</span></div>
+      </div>
+      <div class="progress">
+        <div class="pbar"><i id="progFill"></i></div>
+        <div class="plabel"><span>足迹广度 · 已点亮 <b id="progText">0 / 34</b> 个省级行政区</span><span id="progPct">0%</span></div>
+      </div>
+    </div>
+    <div class="hero-art" aria-hidden="true">
+      <svg viewBox="0 0 320 300">
+        <defs>
+          <g id="fp-art"><g transform="rotate(-8 12 12)"><ellipse cx="14" cy="15.6" rx="4" ry="5.4" transform="rotate(-12 14 15.6)"/><ellipse cx="12.3" cy="6.1" rx="2.05" ry="2.4"/><ellipse cx="9.2" cy="6.9" rx="1.4" ry="1.72" transform="rotate(-16 9.2 6.9)"/><ellipse cx="7" cy="8.6" rx="1.14" ry="1.46" transform="rotate(-26 7 8.6)"/><ellipse cx="5.7" cy="10.8" rx="0.94" ry="1.26" transform="rotate(-38 5.7 10.8)"/></g></g>
+        </defs>
+        <g class="art-rings" fill="none" stroke="#4C7256" stroke-linecap="round">
+          <circle cx="160" cy="150" r="126" stroke-dasharray="1 10" opacity=".30"/>
+          <circle cx="160" cy="150" r="92" stroke-dasharray="1 8" opacity=".20"/>
+          <circle cx="160" cy="150" r="58" stroke="#C05633" stroke-dasharray="3 7" opacity=".5"/>
+        </g>
+        <g filter="url(#sketch-soft)">
+        <path d="M86 212 C 120 196 148 174 174 140 S 224 86 244 76" fill="none" stroke="#C05633" stroke-opacity=".5" stroke-width="1.6" stroke-dasharray="2 7" stroke-linecap="round"/>
+        <g fill="#4C7256">
+          <use href="#fp-art" transform="translate(62 196) scale(2.2) rotate(12)" opacity=".16"/>
+          <use href="#fp-art" transform="translate(144 126) scale(2.6) rotate(6)" opacity=".24"/>
+          <use href="#fp-art" transform="translate(214 50) scale(1.9) rotate(-8)" opacity=".13"/>
+        </g>
+        <g fill="#C05633">
+          <circle cx="88" cy="212" r="3"/><circle cx="176" cy="140" r="3"/><circle cx="244" cy="76" r="3"/>
+        </g>
+        <g stroke="#C05633" stroke-width="1.4" stroke-linecap="round" opacity=".55">
+          <path d="M262 118v9M257.5 122.5h9"/>
+          <path d="M66 88v7M62.5 91.5h7"/>
+          <path d="M276 206l4 4M280 206l-4 4"/>
+        </g>
+        <circle cx="160" cy="150" r="37" fill="#C05633" opacity=".95"/>
+        <circle cx="160" cy="150" r="42" fill="none" stroke="#FBF4E2" stroke-opacity=".4" stroke-dasharray="1 5" stroke-linecap="round"/>
+        <use href="#fp-art" transform="translate(125 111) scale(3.05) rotate(-8)" fill="#FBF4E2"/>
+        </g>
+      </svg>
+    </div>
+  </section>
+
+  <div class="toolbar">
+    <div class="tabs" role="tablist" aria-label="足迹视图">
+      <button class="tab active" id="tabVisited" role="tab" aria-selected="true" data-tab="visited" type="button">我的足迹 <span class="count" id="countVisited">0</span></button>
+      <button class="tab" id="tabWish" role="tab" aria-selected="false" data-tab="wish" type="button">想去清单 <span class="count" id="countWish">0</span></button>
+    </div>
+    <div class="search" role="search">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/></svg>
+      <input id="searchInput" type="text" placeholder="搜索城市、省份或回忆…" autocomplete="off" aria-label="搜索足迹"/>
+      <button class="clear" id="searchClear" type="button" aria-label="清空搜索" hidden>×</button>
+    </div>
+  </div>
+
+  <section id="panelVisited" role="tabpanel" aria-labelledby="tabVisited">
+    <div class="map-card">
+      <span class="tape tape-map" aria-hidden="true"></span>
+      <div class="map-head">
+        <h2>足迹地图</h2>
+        <span class="hint" id="mapStats">点击省份，记录第一座城市</span>
+      </div>
+      <svg class="map-svg" id="mapSvg" width="900" height="600" viewBox="0 0 900 600" role="img" aria-label="中国足迹地图，点亮去过的省份"></svg>
+      <div class="map-foot">
+        <span class="map-tip">点击已点亮的省份筛选足迹 · 点击灰色省份记录新城市</span>
+        <div class="legend" aria-hidden="true">
+          <span><i class="sw-0"></i>未点亮</span>
+          <span><i class="sw-1"></i>1 座</span>
+          <span><i class="sw-2"></i>2 座</span>
+          <span><i class="sw-3"></i>3 座+</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="section-head">
+      <h2>时光轴</h2>
+      <span class="sub">按到访时间排列</span>
+      <span class="chip" id="filterChip" hidden></span>
+    </div>
+    <div id="timeline"></div>
+  </section>
+
+  <section id="panelWish" role="tabpanel" aria-labelledby="tabWish" hidden>
+    <div class="section-head">
+      <h2>想去清单</h2>
+      <span class="sub">先收藏，等一次出发</span>
+    </div>
+    <div id="wishlist" class="cards"></div>
+  </section>
+</main>
+
+<footer class="site-foot container">
+  <span><b>脚印</b> · jiaoyin.app — 你走过的路，都算数。</span>
+  <span>数据仅保存在本机浏览器 · 地图边界数据来自 DataV.GeoAtlas</span>
+</footer>
+
+<dialog id="editDialog" aria-labelledby="dlgTitle">
+  <div class="sheet">
+    <div class="sheet-head">
+      <div>
+        <div class="sheet-eyebrow">JIAOYIN · 足迹记录</div>
+        <h3 id="dlgTitle">记一枚新脚印</h3>
+      </div>
+      <button class="x-btn" id="dlgClose" type="button" aria-label="关闭">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+    <div class="sheet-body">
+      <div class="seg" id="fStatus" role="tablist" aria-label="状态">
+        <button type="button" data-status="visited" class="active"><i class="dot"></i>去过</button>
+        <button type="button" data-status="wish"><i class="dot"></i>想去</button>
+      </div>
+      <div class="field">
+        <label for="fCity">城市 <i class="req">*</i></label>
+        <div class="combo" id="cityCombo">
+          <input class="input" id="fCity" type="text" placeholder="输入城市名，如：杭州" autocomplete="off" maxlength="20"/>
+          <div class="menu" id="cityMenu" hidden></div>
+        </div>
+      </div>
+      <div class="field">
+        <label for="fProvince">省份 / 地区 <i class="req">*</i></label>
+        <select id="fProvince"></select>
+      </div>
+      <div class="field">
+        <label for="fDate" id="dateLabel">到访时间 <i class="req" id="dateReq">*</i></label>
+        <input class="input" id="fDate" type="month" placeholder="如 2023-08"/>
+      </div>
+      <div class="field" id="ratingField">
+        <label>难忘指数</label>
+        <div class="rating" id="ratingRow" data-hover=""></div>
+      </div>
+      <div class="field">
+        <label for="fNote">一句话回忆</label>
+        <textarea class="input" id="fNote" rows="3" maxlength="200" placeholder="那天发生了什么？"></textarea>
+      </div>
+      <p class="form-error" id="formError" hidden></p>
+    </div>
+    <div class="sheet-foot">
+      <button type="button" class="del-link" id="dlgDelete" hidden>删除这条记录</button>
+      <span class="spacer"></span>
+      <button type="button" class="btn-ghost" id="dlgCancel">取消</button>
+      <button type="button" class="btn-primary" id="dlgSave">保存脚印</button>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="confirmDialog" aria-labelledby="confirmTitle">
+  <div class="sheet confirm">
+    <h3 id="confirmTitle">删除这枚脚印？</h3>
+    <p id="confirmText"></p>
+    <div class="sheet-foot">
+      <span class="spacer"></span>
+      <button type="button" class="btn-ghost" id="confirmCancel">再想想</button>
+      <button type="button" class="btn-danger" id="confirmYes">删除</button>
+    </div>
+  </div>
+</dialog>
+
+<div class="toast" id="toast" role="status" aria-live="polite">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+  <span id="toastMsg"></span>
+</div>

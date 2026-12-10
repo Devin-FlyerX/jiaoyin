@@ -1,0 +1,397 @@
+<script>
+(function(){
+'use strict';
+
+/* ================= data ================= */
+const GEO = __GEO_JSON__;
+
+const REGIONS = [
+  {name:'华北', provinces:{
+    '北京':['北京'],'天津':['天津'],
+    '河北':['石家庄','唐山','秦皇岛','邯郸','邢台','保定','张家口','承德','沧州','廊坊','衡水'],
+    '山西':['太原','大同','阳泉','长治','晋城','朔州','晋中','运城','忻州','临汾','吕梁'],
+    '内蒙古':['呼和浩特','包头','乌海','赤峰','通辽','鄂尔多斯','呼伦贝尔','巴彦淖尔','乌兰察布','锡林浩特','乌兰浩特','额济纳旗']
+  }},
+  {name:'东北', provinces:{
+    '辽宁':['沈阳','大连','鞍山','抚顺','本溪','丹东','锦州','营口','阜新','辽阳','盘锦','铁岭','朝阳','葫芦岛'],
+    '吉林':['长春','吉林','四平','辽源','通化','白山','松原','白城','延吉'],
+    '黑龙江':['哈尔滨','齐齐哈尔','鸡西','鹤岗','双鸭山','大庆','伊春','佳木斯','七台河','牡丹江','黑河','绥化','漠河']
+  }},
+  {name:'华东', provinces:{
+    '上海':['上海'],
+    '江苏':['南京','无锡','徐州','常州','苏州','南通','连云港','淮安','盐城','扬州','镇江','泰州','宿迁'],
+    '浙江':['杭州','宁波','温州','嘉兴','湖州','绍兴','金华','衢州','舟山','台州','丽水'],
+    '安徽':['合肥','芜湖','蚌埠','淮南','马鞍山','淮北','铜陵','安庆','黄山','滁州','阜阳','宿州','六安','亳州','池州','宣城'],
+    '福建':['福州','厦门','莆田','三明','泉州','漳州','南平','龙岩','宁德'],
+    '江西':['南昌','景德镇','萍乡','九江','新余','鹰潭','赣州','吉安','宜春','抚州','上饶'],
+    '山东':['济南','青岛','淄博','枣庄','东营','烟台','潍坊','济宁','泰安','威海','日照','临沂','德州','聊城','滨州','菏泽']
+  }},
+  {name:'华中', provinces:{
+    '河南':['郑州','开封','洛阳','平顶山','安阳','鹤壁','新乡','焦作','濮阳','许昌','漯河','三门峡','南阳','商丘','信阳','周口','驻马店','济源'],
+    '湖北':['武汉','黄石','十堰','宜昌','襄阳','鄂州','荆门','孝感','荆州','黄冈','咸宁','随州','恩施','神农架'],
+    '湖南':['长沙','株洲','湘潭','衡阳','邵阳','岳阳','常德','张家界','益阳','郴州','永州','怀化','娄底','湘西']
+  }},
+  {name:'华南', provinces:{
+    '广东':['广州','深圳','珠海','汕头','佛山','韶关','湛江','肇庆','江门','茂名','惠州','梅州','汕尾','河源','阳江','清远','东莞','中山','潮州','揭阳','云浮'],
+    '广西':['南宁','柳州','桂林','梧州','北海','防城港','钦州','贵港','玉林','百色','贺州','河池','来宾','崇左'],
+    '海南':['海口','三亚','三沙','儋州','万宁','陵水']
+  }},
+  {name:'西南', provinces:{
+    '重庆':['重庆'],
+    '四川':['成都','自贡','攀枝花','泸州','德阳','绵阳','广元','遂宁','内江','乐山','南充','眉山','宜宾','广安','达州','雅安','巴中','资阳','阿坝','甘孜','凉山'],
+    '贵州':['贵阳','六盘水','遵义','安顺','毕节','铜仁','黔西南','黔东南','黔南'],
+    '云南':['昆明','曲靖','玉溪','保山','昭通','丽江','普洱','临沧','楚雄','红河','文山','西双版纳','大理','德宏','怒江','迪庆'],
+    '西藏':['拉萨','日喀则','昌都','林芝','山南','那曲','阿里']
+  }},
+  {name:'西北', provinces:{
+    '陕西':['西安','铜川','宝鸡','咸阳','渭南','延安','汉中','榆林','安康','商洛'],
+    '甘肃':['兰州','嘉峪关','金昌','白银','天水','武威','张掖','平凉','酒泉','庆阳','定西','陇南','临夏','甘南'],
+    '青海':['西宁','海东','同仁','共和','玛沁','玉树','德令哈'],
+    '宁夏':['银川','石嘴山','吴忠','固原','中卫'],
+    '新疆':['乌鲁木齐','克拉玛依','吐鲁番','哈密','昌吉','博乐','库尔勒','阿克苏','阿图什','喀什','和田','伊宁','塔城','阿勒泰','石河子']
+  }},
+  {name:'港澳台', provinces:{
+    '香港':['香港'],'澳门':['澳门'],
+    '台湾':['台北','新北','桃园','台中','台南','高雄','基隆','新竹','嘉义','花莲','台东','宜兰']
+  }}
+];
+
+const PROVINCE_REGION = {};
+const CITY_INDEX = [];
+REGIONS.forEach(r=>{
+  Object.entries(r.provinces).forEach(([prov, cities])=>{
+    PROVINCE_REGION[prov] = r.name;
+    cities.forEach(c=>CITY_INDEX.push({city:c, province:prov, region:r.name}));
+  });
+});
+const POPULAR = ['北京','上海','杭州','成都','西安','重庆','广州','厦门','苏州','大理'];
+
+const SAMPLE = [
+  {city:'北京',province:'北京',status:'visited',date:'2015-07',rating:5,note:'第一次看升旗，凌晨三点的天安门比想象中温柔。'},
+  {city:'西安',province:'陕西',status:'visited',date:'2016-04',rating:4,note:'在城墙上骑了一整圈，肉夹馍连吃了三个。'},
+  {city:'上海',province:'上海',status:'visited',date:'2017-05',rating:4,note:'外滩的风，把加班的烦恼都吹散了。'},
+  {city:'成都',province:'四川',status:'visited',date:'2018-10',rating:5,note:'在人民公园喝了一下午茶，学会了「巴适」。'},
+  {city:'杭州',province:'浙江',status:'visited',date:'2019-04',rating:4,note:'雨天绕着西湖走了半圈，路过满城的桂花香。'},
+  {city:'大理',province:'云南',status:'visited',date:'2020-11',rating:5,note:'洱海边的风很慢，慢得像一幅画。'},
+  {city:'厦门',province:'福建',status:'visited',date:'2021-06',rating:3,note:'鼓浪屿的猫，比游客还要悠闲。'},
+  {city:'青岛',province:'山东',status:'visited',date:'2023-08',rating:4,note:'啤酒节第二天，爱上了这里的红瓦绿树。'},
+  {city:'拉萨',province:'西藏',status:'wish',date:'2027-05',rating:0,note:'想去看一次纳木错的星空。'},
+  {city:'哈尔滨',province:'黑龙江',status:'wish',date:'2026-12',rating:0,note:'冰雪大世界，冻并快乐着。'},
+  {city:'喀什',province:'新疆',status:'wish',date:'',rating:0,note:'老城的巷子，听说每一步都是故事。'}
+];
+
+/* ================= helpers ================= */
+const $ = s=>document.querySelector(s);
+const $$ = s=>Array.from(document.querySelectorAll(s));
+const esc = s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid = ()=> (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : 'id-'+Date.now()+'-'+Math.random().toString(16).slice(2);
+const LS_KEY = 'jiaoyin.app.v1';
+function nowMonth(){ const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'); }
+function fmtYM(s){ return s ? s.replace('-','.') : ''; }
+function yearOf(s){ return s && /^\d{4}/.test(s) ? s.slice(0,4) : ''; }
+function fpSvg(cls){
+  return '<svg class="fp '+(cls||'')+'" viewBox="0 0 24 24" aria-hidden="true"><g><ellipse cx="14" cy="15.6" rx="4" ry="5.4" transform="rotate(-12 14 15.6)"/><ellipse cx="12.3" cy="6.1" rx="2.05" ry="2.4"/><ellipse cx="9.2" cy="6.9" rx="1.4" ry="1.72" transform="rotate(-16 9.2 6.9)"/><ellipse cx="7" cy="8.6" rx="1.14" ry="1.46" transform="rotate(-26 7 8.6)"/><ellipse cx="5.7" cy="10.8" rx="0.94" ry="1.26" transform="rotate(-38 5.7 10.8)"/></g></svg>';
+}
+const ICON = {
+  edit:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.8 2.8 0 0 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>',
+  trash:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4.5A1.5 1.5 0 0 1 9.5 3h5A1.5 1.5 0 0 1 16 4.5V6m3 0-1 14a2 2 0 0 1-2 1.9H8A2 2 0 0 1 6 20L5 6"/><path d="M10 11v6M14 11v6"/></svg>',
+  check:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>'
+};
+
+/* ================= state ================= */
+function loadItems(){
+  try{
+    const raw = localStorage.getItem(LS_KEY);
+    if(!raw) return [];
+    const arr = JSON.parse(raw);
+    if(!Array.isArray(arr)) return [];
+    return arr.filter(x=>x && x.city && x.province).map(x=>({
+      id:x.id||uid(), city:String(x.city), province:String(x.province),
+      status:x.status==='wish'?'wish':'visited', date:x.date||'',
+      rating:Math.max(0,Math.min(5,Number(x.rating)||0)), note:x.note||'', createdAt:x.createdAt||Date.now()
+    }));
+  }catch(e){ return []; }
+}
+let items = loadItems();
+let ui = { tab:'visited', q:'', provinceFilter:null };
+
+function persist(){
+  try{ localStorage.setItem(LS_KEY, JSON.stringify(items)); }catch(e){}
+}
+
+/* ================= map geometry ================= */
+const MAP_VIEW = (function(){
+  const PAD = 18, W = 900, KX = Math.cos(34.5*Math.PI/180);
+  let minX=Infinity,maxX=-Infinity,minY=Infinity,maxY=-Infinity;
+  for(const p of GEO){
+    for(const ring of p.r){
+      for(let i=0;i<ring.length;i+=2){
+        const x = ring[i]*KX, y = -ring[i+1];
+        if(x<minX)minX=x; if(x>maxX)maxX=x; if(y<minY)minY=y; if(y>maxY)maxY=y;
+      }
+    }
+  }
+  const scale = (W - PAD*2)/(maxX-minX);
+  const H = Math.round((maxY-minY)*scale + PAD*2);
+  const sx = lon=>PAD + (lon*KX - minX)*scale;
+  const sy = lat=>PAD + (-lat - minY)*scale;
+  const provinces = GEO.map(p=>({
+    n:p.n,
+    c:[sx(p.c[0]), sy(p.c[1])],
+    d:p.r.map(ring=>{
+      let d='M';
+      for(let i=0;i<ring.length;i+=2){
+        d += (i? ' L':'') + sx(ring[i]).toFixed(1) + ' ' + sy(ring[i+1]).toFixed(1);
+      }
+      return d+' Z';
+    }).join(' ')
+  }));
+  return {W,H,provinces};
+})();
+
+const LBL_NUDGE = {
+  '北京':[-13,-11],'天津':[12,7],'上海':[11,-3],'重庆':[-2,10],'香港':[20,0],'澳门':[-20,10],
+  '海南':[2,7],'台湾':[10,1],'广东':[-4,9],'广西':[-8,3],'福建':[7,3],'浙江':[8,6],
+  '江苏':[7,3],'安徽':[3,7],'江西':[5,6],'湖北':[0,8],'湖南':[0,9],'河南':[2,8],
+  '山东':[7,3],'河北':[-4,11],'山西':[-2,9],'陕西':[-4,7],'宁夏':[-8,-3],'甘肃':[-9,-3],
+  '青海':[-9,-2],'新疆':[-11,-2],'西藏':[-8,-1],'四川':[-9,-2],'云南':[-9,0],'贵州':[3,5],
+  '内蒙古':[1,-7],'黑龙江':[9,-4],'吉林':[7,4],'辽宁':[9,7]
+};
+
+function smoothPath(pts){
+  if(pts.length<2) return '';
+  let d = 'M'+pts[0][0].toFixed(1)+','+pts[0][1].toFixed(1);
+  for(let i=0;i<pts.length-1;i++){
+    const p0 = pts[Math.max(0,i-1)], p1 = pts[i], p2 = pts[i+1], p3 = pts[Math.min(pts.length-1,i+2)];
+    const c1x = p1[0]+(p2[0]-p0[0])/6, c1y = p1[1]+(p2[1]-p0[1])/6;
+    const c2x = p2[0]-(p3[0]-p1[0])/6, c2y = p2[1]-(p3[1]-p1[1])/6;
+    d += ' C'+c1x.toFixed(1)+','+c1y.toFixed(1)+' '+c2x.toFixed(1)+','+c2y.toFixed(1)+' '+p2[0].toFixed(1)+','+p2[1].toFixed(1);
+  }
+  return d;
+}
+
+/* ================= render: hero & tabs ================= */
+function visitedItems(){ return items.filter(i=>i.status==='visited'); }
+function wishItems(){ return items.filter(i=>i.status==='wish'); }
+
+function renderHero(){
+  const vis = visitedItems();
+  const provSet = new Set(vis.map(i=>i.province).filter(p=>PROVINCE_REGION[p]));
+  const years = new Set(vis.map(i=>yearOf(i.date)).filter(Boolean));
+  $('#statCities').textContent = vis.length;
+  $('#statProvinces').textContent = provSet.size;
+  $('#statYears').textContent = years.size;
+  $('#statWish').textContent = wishItems().length;
+  const pct = Math.round(provSet.size/34*100);
+  $('#progFill').style.width = pct+'%';
+  $('#progText').textContent = provSet.size+' / 34';
+  $('#progPct').textContent = pct+'%';
+  if(provSet.size>=34){
+    $('#heroSub').textContent = '三十四个省级行政区全部点亮，你的足迹，就是一张中国地图。';
+  }else if(vis.length){
+    $('#heroSub').textContent = '你已经点亮 '+provSet.size+' 个省级行政区、'+vis.length+' 座城市。下一站，去哪里？';
+  }else{
+    $('#heroSub').textContent = '记录你去过的每一座城市，让每一次出发都有迹可循。';
+  }
+}
+
+function syncTabs(){
+  $('#countVisited').textContent = visitedItems().length;
+  $('#countWish').textContent = wishItems().length;
+  $$('.tab').forEach(t=>{
+    const on = t.dataset.tab===ui.tab;
+    t.classList.toggle('active',on);
+    t.setAttribute('aria-selected',on?'true':'false');
+  });
+  $('#panelVisited').hidden = ui.tab!=='visited';
+  $('#panelWish').hidden = ui.tab!=='wish';
+}
+
+/* ================= render: map ================= */
+function renderMap(){
+  const counts = {}, names = {};
+  visitedItems().forEach(i=>{
+    if(!PROVINCE_REGION[i.province]) return;
+    counts[i.province] = (counts[i.province]||0)+1;
+    (names[i.province] = names[i.province]||[]).push(i.city);
+  });
+
+  const parts = [];
+  for(const p of MAP_VIEW.provinces){
+    const c = counts[p.n]||0;
+    const lvl = Math.min(c,3);
+    const title = c ? (p.n+' · '+c+' 座城市：'+names[p.n].join('、')) : (p.n+' · 尚未点亮，点击记录这里的城市');
+    const sel = ui.provinceFilter===p.n ? ' selected' : '';
+    parts.push('<path class="province lvl'+lvl+sel+'" d="'+p.d+'" data-p="'+esc(p.n)+'" tabindex="0" role="button" aria-label="'+esc(title)+'"><title>'+esc(title)+'</title></path>');
+  }
+
+  const seen = new Set(), pts = [];
+  visitedItems().filter(i=>i.date).sort((a,b)=>a.date.localeCompare(b.date)).forEach(i=>{
+    if(!seen.has(i.province)){
+      const rec = MAP_VIEW.provinces.find(p=>p.n===i.province);
+      if(rec){ seen.add(i.province); pts.push(rec.c); }
+    }
+  });
+  let trail = '';
+  const dense = pts.length > 20;
+  if(pts.length>1) trail += '<path class="trail'+(dense?' dense':'')+'" d="'+smoothPath(pts)+'"/>';
+  trail += pts.map(pt=>'<circle class="trail-dot" cx="'+pt[0].toFixed(1)+'" cy="'+pt[1].toFixed(1)+'" r="'+(dense?2.6:3.4)+'"/>').join('');
+
+  let labels = '';
+  for(const n of Object.keys(counts)){
+    const rec = MAP_VIEW.provinces.find(p=>p.n===n);
+    if(!rec) continue;
+    const nudge = LBL_NUDGE[n]||[0,0];
+    const dark = counts[n]>=3 ? ' on-dark' : '';
+    labels += '<text class="prov-label'+dark+'" x="'+(rec.c[0]+nudge[0]).toFixed(1)+'" y="'+(rec.c[1]+nudge[1]).toFixed(1)+'">'+esc(n)+'</text>';
+  }
+
+  const north = '<g class="map-north" transform="translate('+(MAP_VIEW.W-58)+' 58)" fill="none" stroke="#A98F68" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" opacity=".55">'
+    + '<path d="M0 24 L7 -8 L14 24 L7 17 Z" fill="#C05633" fill-opacity=".18"/>'
+    + '<path d="M0 31c5 2 9 2 14 0" stroke-dasharray="2 4" opacity=".7"/>'
+    + '<text class="north-n" x="7" y="-16" text-anchor="middle" font-size="12" fill="#94805F" stroke="none">N</text>'
+    + '</g>';
+
+  const svg = $('#mapSvg');
+  svg.setAttribute('viewBox','0 0 '+MAP_VIEW.W+' '+MAP_VIEW.H);
+  svg.innerHTML = '<g filter="url(#sketch)">' + parts.join('') + trail + '</g>' + labels + north;
+  const n = Object.keys(counts).length;
+  $('#mapStats').textContent = n>0 ? n+' / 34 个省级行政区已点亮' : '点击省份，记录第一座城市';
+}
+
+/* ================= render: lists ================= */
+function matchQuery(i){
+  const q = ui.q.trim().toLowerCase();
+  if(!q) return true;
+  return [i.city,i.province,i.note,i.date].join(' ').toLowerCase().indexOf(q)>=0;
+}
+
+function rateRow(n){
+  let s = '<span class="rate" title="难忘指数 '+n+' / 5">';
+  for(let i=1;i<=5;i++) s += fpSvg(i<=n?'lit':'');
+  return s+'</span>';
+}
+
+function cardVisited(i){
+  const y = yearOf(i.date), m = i.date ? i.date.slice(5,7) : '';
+  const stamp = i.date
+    ? '<div class="stamp"><span class="m">'+m+'</span><span class="y">'+y+'</span></div>'
+    : '<div class="stamp"><span class="m">·</span><span class="y">未知</span></div>';
+  return '<article class="card" data-id="'+esc(i.id)+'">'
+    + stamp
+    + '<div class="body">'
+    +   '<div class="title-row"><h3>'+esc(i.city)+'</h3>'+(i.rating?rateRow(i.rating):'')+'</div>'
+    +   '<div class="meta">'+esc(i.province)+' · '+(i.date?fmtYM(i.date):'时间未知')+'</div>'
+    +   (i.note?'<p class="note">'+esc(i.note)+'</p>':'')
+    + '</div>'
+    + '<div class="ops">'
+    +   '<button type="button" class="op" data-act="edit" aria-label="修改 '+esc(i.city)+'">'+ICON.edit+'</button>'
+    +   '<button type="button" class="op danger" data-act="del" aria-label="删除 '+esc(i.city)+'">'+ICON.trash+'</button>'
+    + '</div>'
+    + '</article>';
+}
+
+function cardWish(i){
+  return '<article class="card wish-card" data-id="'+esc(i.id)+'">'
+    + '<div class="stamp wish"><span class="wish-t">想</span><span class="y">WISH</span></div>'
+    + '<div class="body">'
+    +   '<div class="title-row"><h3>'+esc(i.city)+'</h3></div>'
+    +   '<div class="meta">'+esc(i.province)+' · '+(i.date?'计划 '+fmtYM(i.date):'时间未定')+'</div>'
+    +   (i.note?'<p class="note">'+esc(i.note)+'</p>':'')
+    + '</div>'
+    + '<div class="ops">'
+    +   '<button type="button" class="op go" data-act="visit" aria-label="标记 '+esc(i.city)+' 为已去过" title="已去过">'+ICON.check+'</button>'
+    +   '<button type="button" class="op" data-act="edit" aria-label="修改 '+esc(i.city)+'">'+ICON.edit+'</button>'
+    +   '<button type="button" class="op danger" data-act="del" aria-label="删除 '+esc(i.city)+'">'+ICON.trash+'</button>'
+    + '</div>'
+    + '</article>';
+}
+
+function emptyArt(){
+  return '<svg class="empty-art" viewBox="0 0 120 120" fill="none" aria-hidden="true">'
+    + '<circle cx="60" cy="60" r="46" stroke="#CDBD9E" stroke-width="1.4" stroke-dasharray="2 7" stroke-linecap="round"/>'
+    + '<g fill="#DCCFB4" transform="translate(33 27) scale(2.55) rotate(-9)">'
+    +   '<ellipse cx="14" cy="15.6" rx="4" ry="5.4" transform="rotate(-12 14 15.6)"/>'
+    +   '<ellipse cx="12.3" cy="6.1" rx="2.05" ry="2.4"/>'
+    +   '<ellipse cx="9.2" cy="6.9" rx="1.4" ry="1.72" transform="rotate(-16 9.2 6.9)"/>'
+    +   '<ellipse cx="7" cy="8.6" rx="1.14" ry="1.46" transform="rotate(-26 7 8.6)"/>'
+    +   '<ellipse cx="5.7" cy="10.8" rx="0.94" ry="1.26" transform="rotate(-38 5.7 10.8)"/>'
+    + '</g>'
+    + '<path d="M96 94c-6 2-11-1-13-6" stroke="#C05633" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="1 6"/>'
+    + '</svg>';
+}
+
+function emptyVisited(){
+  return '<div class="empty">'+emptyArt()
+    + '<h3>还没有留下脚印</h3>'
+    + '<p>把去过的城市收进口袋，慢慢拼出属于你的足迹地图。</p>'
+    + '<div class="empty-actions">'
+    +   '<button type="button" class="btn-primary" data-act="add">记录第一座城市</button>'
+    +   '<button type="button" class="btn-ghost" data-act="sample">载入示例旅程</button>'
+    + '</div></div>';
+}
+
+function emptyFiltered(){
+  return '<div class="empty small"><h3>没有找到相关足迹</h3>'
+    + '<p>换个关键词试试，或者清除筛选条件。</p>'
+    + '<div class="empty-actions"><button type="button" class="btn-ghost" data-act="clearfilters">清除筛选</button></div></div>';
+}
+
+function renderTimeline(){
+  const wrap = $('#timeline');
+  const all = visitedItems();
+  if(!all.length){ wrap.innerHTML = emptyVisited(); return; }
+  let list = all.filter(matchQuery).filter(i=>!ui.provinceFilter || i.province===ui.provinceFilter);
+  list.sort((a,b)=> (b.date||'').localeCompare(a.date||'') || (b.createdAt-a.createdAt));
+  if(!list.length){ wrap.innerHTML = emptyFiltered(); return; }
+  const groups = new Map();
+  list.forEach(i=>{
+    const y = yearOf(i.date)||'未定';
+    if(!groups.has(y)) groups.set(y,[]);
+    groups.get(y).push(i);
+  });
+  let html = '';
+  for(const [y,arr] of groups){
+    html += '<section class="year-group">'
+      + '<div class="year-head"><span class="year">'+y+'</span><span class="year-count">'+arr.length+' 座城市</span></div>'
+      + '<div class="cards">'+arr.map(cardVisited).join('')+'</div>'
+      + '</section>';
+  }
+  wrap.innerHTML = html;
+}
+
+function renderWishlist(){
+  const wrap = $('#wishlist');
+  const all = wishItems();
+  if(!all.length){
+    wrap.innerHTML = '<div class="empty" style="grid-column:1/-1">'+emptyArt()
+      + '<h3>想去清单还是空的</h3>'
+      + '<p>把心心念念的城市先放进来，等一次出发。</p>'
+      + '<div class="empty-actions"><button type="button" class="btn-primary" data-act="add-wish">添加想去的地方</button></div></div>';
+    return;
+  }
+  let list = all.filter(matchQuery);
+  list.sort((a,b)=> (a.date||'9999').localeCompare(b.date||'9999'));
+  if(!list.length){ wrap.innerHTML = '<div style="grid-column:1/-1">'+emptyFiltered()+'</div>'; return; }
+  wrap.innerHTML = list.map(cardWish).join('');
+}
+
+function renderFilterChip(){
+  const el = $('#filterChip');
+  if(ui.provinceFilter){
+    el.hidden = false;
+    el.innerHTML = '筛选：'+esc(ui.provinceFilter)+' <button type="button" data-act="clearprovince" aria-label="取消筛选">×</button>';
+  }else{
+    el.hidden = true;
+    el.innerHTML = '';
+  }
+}
+
+function renderAll(){
+  renderHero();
+  syncTabs();
+  renderMap();
+  renderTimeline();
+  renderWishlist();
+  renderFilterChip();
+}
