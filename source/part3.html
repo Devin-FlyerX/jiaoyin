@@ -158,18 +158,6 @@ const LBL_NUDGE = {
   '内蒙古':[1,-7],'黑龙江':[9,-4],'吉林':[7,4],'辽宁':[9,7]
 };
 
-function smoothPath(pts){
-  if(pts.length<2) return '';
-  let d = 'M'+pts[0][0].toFixed(1)+','+pts[0][1].toFixed(1);
-  for(let i=0;i<pts.length-1;i++){
-    const p0 = pts[Math.max(0,i-1)], p1 = pts[i], p2 = pts[i+1], p3 = pts[Math.min(pts.length-1,i+2)];
-    const c1x = p1[0]+(p2[0]-p0[0])/6, c1y = p1[1]+(p2[1]-p0[1])/6;
-    const c2x = p2[0]-(p3[0]-p1[0])/6, c2y = p2[1]-(p3[1]-p1[1])/6;
-    d += ' C'+c1x.toFixed(1)+','+c1y.toFixed(1)+' '+c2x.toFixed(1)+','+c2y.toFixed(1)+' '+p2[0].toFixed(1)+','+p2[1].toFixed(1);
-  }
-  return d;
-}
-
 /* ================= render: hero & tabs ================= */
 function visitedItems(){ return items.filter(i=>i.status==='visited'); }
 function wishItems(){ return items.filter(i=>i.status==='wish'); }
@@ -232,10 +220,7 @@ function renderMap(){
       if(rec){ seen.add(i.province); pts.push(rec.c); }
     }
   });
-  let trail = '';
-  const dense = pts.length > 20;
-  if(pts.length>1) trail += '<path class="trail'+(dense?' dense':'')+'" d="'+smoothPath(pts)+'"/>';
-  trail += pts.map(pt=>'<circle class="trail-dot" cx="'+pt[0].toFixed(1)+'" cy="'+pt[1].toFixed(1)+'" r="'+(dense?2.6:3.4)+'"/>').join('');
+  const trail = pts.map(pt=>'<circle class="trail-dot" cx="'+pt[0].toFixed(1)+'" cy="'+pt[1].toFixed(1)+'" r="3.2"/>').join('');
 
   let labels = '';
   for(const n of Object.keys(counts)){
